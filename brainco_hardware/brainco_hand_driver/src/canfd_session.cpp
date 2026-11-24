@@ -55,7 +55,8 @@ bool CanfdSession::open()
   }
 
   const auto & canfd = config_.canfd;
-  if (!VCI_OpenDevice(canfd.device_type, canfd.card_index, canfd.channel_index))
+  // The third argument is reserved; channels are selected by InitCAN/StartCAN.
+  if (!VCI_OpenDevice(canfd.device_type, canfd.card_index, 0))
   {
     BRAINCO_HAND_LOG_ERROR(
       "VCI_OpenDevice failed (type=%u card=%u channel=%u)", canfd.device_type, canfd.card_index,

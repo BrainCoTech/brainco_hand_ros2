@@ -265,6 +265,41 @@ ros2 launch brainco_moveit_config dual_revo2_real_moveit.launch.py
 
 **详细说明**：请参阅 [brainco_hardware/brainco_hand_driver/README_CN.md](brainco_hardware/brainco_hand_driver/README_CN.md)
 
+#### 双手 CAN FD + MoveIt：分别运行两个控制进程
+
+使用 `dual_revo2_canfd_moveit.launch.py` 可让左右手各自运行一个
+`ros2_control_node`，避开当前 CAN FD 会话在同一进程只能有一个活动实例的限制。
+两个轨迹控制器分别位于 `/revo2_left`、`/revo2_right` 命名空间，
+两边的关节状态发布到 `/joint_states`，由统一的双手模型和 MoveIt 按关节名读取。
+每个控制进程直接激活轨迹控制器；两边控制器均启动成功后才启动 MoveIt。
+
+先用模拟硬件验证启动、规划和轨迹执行（无需 CAN 适配器）：
+
+```bash
+ros2 launch brainco_moveit_config dual_revo2_canfd_moveit.launch.py if_sim:=true
+```
+
+真机需要先确认适配器型号兼容工程使用的 ZLG `VCI_*` 接口，并配置实际的设备和通道索引。
+以下索引仅用于说明接法，应以实际设备枚举和厂商文档为准：
+
+```bash
+# 两块独立适配器：左手设备 0/通道 0，右手设备 1/通道 0
+ros2 launch brainco_moveit_config dual_revo2_canfd_moveit.launch.py \
+  left_can_card_index:=0 left_can_channel_index:=0 \
+  right_can_card_index:=1 right_can_channel_index:=0
+
+# 一块适配器的两路通道：只有厂商驱动支持跨进程共享设备时才适用
+ros2 launch brainco_moveit_config dual_revo2_canfd_moveit.launch.py \
+  left_can_card_index:=0 left_can_channel_index:=0 \
+  right_can_card_index:=0 right_can_channel_index:=1
+```
+
+同一适配器的两个通道仍共享设备级打开、关闭操作，需要验证关闭一只手是否影响另一只手；
+双进程方案本身不解决这种设备共享问题。默认左右手 CAN FD YAML 目前都选择设备 0/通道 0，
+新入口会在真机模式拒绝这种重复配置。也可以通过
+`left_protocol_config_file`、`right_protocol_config_file` 指定各自的完整 CAN FD 配置。
+`update_rate` 默认 100 Hz，`use_rviz:=false` 可关闭可视化。
+
 ### 场景 2：Gazebo 仿真
 
 如果您想在没有硬件的情况下进行开发和测试，可以使用 Gazebo 仿真：
