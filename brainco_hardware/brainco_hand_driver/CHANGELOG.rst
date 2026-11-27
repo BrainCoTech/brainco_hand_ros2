@@ -2,23 +2,28 @@
 Changelog for package revo2_driver
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+2.0.0 (2026-11-27)
+------------------
 
-* Add per-joint integral velocity control with configurable gain and contribution
-  limit, conditional anti-windup and lifecycle/timeout resets (2026-11-18).
-  Integral gain defaults to zero to preserve existing PD behavior.
-
-* Add B-compatible joint trajectory controllers and selectable startup modes,
-  including independent mode overrides for dual hands (2026-11-13).
-
-* Add explicit SDK file logging and manual touch enable/calibration ROS services
-  with raw transport status, mask validation and serialized device access (2026-11-13).
-
-* Upgrade the vendored Stark SDK and downloader to v2.0.9 (2026-11-12).
-* Decode device information with the matching v2.0.9 public ABI instead of the
-  v1.5.1 legacy layout workaround.
-* Validate SDK downloads and platform caches, and install the SDK license.
+* Added joint position and velocity command interfaces with runtime control mode switching
+* Added six-joint PID position tracking controller with velocity feedforward, integral compensation and anti-windup protection
+* Added per-finger physical position range mapping and joint position limits
+* Added configurable normalized and physical unit modes with velocity calibration parameters
+* Added five-finger tactile feedback interfaces with configurable polling frequency
+* Added ROS services for manual tactile sensor enable and calibration
+* Added motor current and motor state feedback with consecutive read failure handling
+* Added configurable current limits and maximum speed for the thumb metacarpal motor
+* Added independent controller managers and control mode configuration for dual hands
+* Unified single-hand and dual-hand launch configurations, controller templates and Xacro macros
+* Added configurable control update rate and mock hardware support
+* Improved device connection retry and controller startup sequencing
+* Added SDK-independent serial port detection and persistent udev device naming tools
+* Added configurable SDK file logging and rate-limited command and feedback debugging
+* Updated Stark SDK and downloader to version 2.0.9
+* Updated device information decoding to use the SDK v2.0.9 public ABI
+* Improved SDK download and platform cache validation
+* Added SDK license installation
+* Fixed CAN FD session limitations to support dual-hand operation within a single process
 
 1.2.0 (2026-01-29)
 ------------------
