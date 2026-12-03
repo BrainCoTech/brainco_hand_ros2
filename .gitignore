@@ -25,3 +25,5 @@ logs/*
 brainco_hardware/brainco_hand_driver/vendor/dist/shared/
 brainco_hardware/brainco_hand_driver/vendor/.sdk-platform
 brainco_hardware/brainco_hand_driver/vendor/.sdk-download.*/
+
+/revo2_description/
