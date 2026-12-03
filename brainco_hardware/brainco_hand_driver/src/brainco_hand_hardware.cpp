@@ -720,7 +720,7 @@ auto BraincoHandHardware::write(const rclcpp::Time & time, const rclcpp::Duratio
         case ControlMode::kPOSDurationBased:
           return "DURATION-BASED";
         case ControlMode::kPOSVelocityBased:
-          return "VELOCITY-BASED";
+          return "POSITION-VELOCITY-BASED";
         case ControlMode::kSpeedBased:
           return "SPEED-BASED";
         case ControlMode::kCurrentBased:
@@ -982,7 +982,7 @@ auto BraincoHandHardware::write(const rclcpp::Time & time, const rclcpp::Duratio
         case ControlMode::kPOSDurationBased:
           return "POSDURATION-BASED";
         case ControlMode::kPOSVelocityBased:
-          return "POSVELOCITY-BASED";
+          return "POSITION-VELOCITY-BASED";
         case ControlMode::kSpeedBased:
           return "SPEED-BASED";
         case ControlMode::kCurrentBased:
@@ -1076,7 +1076,8 @@ auto BraincoHandHardware::init_parameters(const hardware_interface::HardwareInfo
       config_.transport.finger_unit_mode = FingerUnitModeSetting::kNormalized;
     }
 
-    // Parse control mode (duration or velocity)
+    // Parse control mode. Legacy "velocity" selects position-velocity control
+    // (target position + desired velocity); "speed" selects pure velocity control.
     const auto control_mode_str = get_parameter("control_mode", "velocity");
     std::string mode_lower = control_mode_str;
     std::transform(
@@ -1086,7 +1087,7 @@ auto BraincoHandHardware::init_parameters(const hardware_interface::HardwareInfo
     if (mode_lower == "velocity")
     {
       control_mode_ = ControlMode::kPOSVelocityBased;
-      BRAINCO_HAND_LOG_INFO("Control mode set to VELOCITY-BASED");
+      BRAINCO_HAND_LOG_INFO("Control mode set to POSITION-VELOCITY-BASED");
     }
     else if (mode_lower == "speed")
     {
@@ -1801,7 +1802,7 @@ auto BraincoHandHardware::update_control_mode_from_interfaces(
         case ControlMode::kPOSDurationBased:
           return "DURATION-BASED";
         case ControlMode::kPOSVelocityBased:
-          return "POSITION-BASED";
+          return "POSITION-VELOCITY-BASED";
         case ControlMode::kSpeedBased:
           return "SPEED-BASED";
         case ControlMode::kCurrentBased:

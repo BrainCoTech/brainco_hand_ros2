@@ -128,6 +128,16 @@ SDK 许可证位于 `vendor/LICENSE`，安装后位于 `share/revo2_driver/licen
 - 运行时会使用检测到的设备 `slave_id`
 - 配置文件中的 `slave_id` 只作为左右手匹配提示
 
+### 位置速度控制与纯速度控制
+
+- `kPOSVelocityBased` 是**位置速度控制**：下发目标位置和期望速度，调用 SDK
+  `set_finger_positions_and_velocities()`，不是仅下发速度的控制模式。
+- `kSpeedBased` 是**纯速度控制**：下发速度，调用 SDK `set_finger_speeds()`。
+- 为兼容已有配置，`control_mode: velocity` 仍表示 `kPOSVelocityBased`，
+  `control_mode: speed` 表示 `kSpeedBased`。运行时模式还会根据控制器申请的命令接口切换：
+  单独申请 `position` 或同时申请 `position`、`velocity` 时进入位置速度控制；
+  仅申请 `velocity` 时进入纯速度控制。
+
 ### 缩放参数
 
 驱动会通过以下参数在 ROS 侧弧度值和设备原始值之间转换：
@@ -329,17 +339,74 @@ ros2 topic pub --once /revo2_right/joint_forward_vel_controller/commands \
 
 ### 状态话题
 
-关节状态：
+以下以默认右手命名空间为例；左手将 `/revo2_right` 替换为 `/revo2_left`。
+广播器 `revo2_joint_state` 配置了 `use_local_topics: true` 和
+`publish_dynamic_joint_states: true`，因此两个话题位于广播器自己的命名空间下。
+
+**关节状态：`sensor_msgs/msg/JointState`**
 
 ```bash
 ros2 topic echo /revo2_right/revo2_joint_state/joint_states
 ```
 
-包含触觉扩展接口的动态关节状态：
+| 消息字段 | 当前输出内容 |
+| --- | --- |
+| `header.stamp` | 广播器发布时的 ROS 时间戳 |
+| `header.frame_id` | 广播器配置的坐标系名称；当前未显式配置 |
+| `name[]` | 六个关节的完整名称，右手带 `right_` 前缀 |
+| `position[]` | 各关节位置，单位 `rad`，与 `name[]` 按下标对应 |
+| `velocity[]` | 各关节速度，单位 `rad/s`，与 `name[]` 按下标对应 |
+| `effort[]` | 当前驱动没有导出 `effort` 接口； 广播器在对应位置填 `NaN`，不代表有效力矩或电流 |
+
+`joint_states` **没有 `current` 字段**。这是标准 `JointState` 消息类型的固定结构，
+即使硬件导出了 `current` 状态接口，也不会自动增加消息字段。
+当前广播器没有配置 `map_interface_to_joint_state.effort` 将电流映射到 `effort`；
+读取电流应使用下面的 `dynamic_joint_states`，不要把 `effort` 当作电流。
+
+**动态关节状态：`control_msgs/msg/DynamicJointState`**
 
 ```bash
 ros2 topic echo /revo2_right/revo2_joint_state/dynamic_joint_states
 ```
+
+| 消息字段 | 当前输出内容 |
+| --- | --- |
+| `header` | 时间戳与坐标系名称，含义同上 |
+| `joint_names[]` | 关节完整名称 |
+| `interface_values[i].interface_names[]` | `joint_names[i]` 对应的状态接口名称 |
+| `interface_values[i].values[]` | 与该关节 `interface_names[]` 按下标对应的数值，类型为 `float64[]` |
+
+当前每个关节有以下四个基础状态接口：
+
+| 接口名称 | 含义与单位 |
+| --- | --- |
+| `position` | 关节位置，`rad` |
+| `velocity` | 关节速度，`rad/s` |
+| `current` | SDK 的原始电流值；驱动未做单位缩放，单位以所用 SDK/固件协议为准 |
+| `motor_state` | SDK 状态码：`0=idle`、`1=running`、`2=stalled`、`3=turbo`；持续读取失败超过容忍窗口后，驱动填 `255` 表示状态不可用 |
+
+触觉关节额外提供以下五个状态接口：
+
+| 接口名称 | 含义与单位 |
+| --- | --- |
+| `tactile_normal_force` | 法向力，驱动将原始值除以 `100`，单位 `N` |
+| `tactile_tangential_force` | 切向力，驱动将原始值除以 `100`，单位 `N` |
+| `tactile_tangential_direction` | 切向方向，驱动将角度转换为弧度，单位 `rad` |
+| `tactile_self_proximity` | SDK 自接近检测值 |
+| `tactile_status` | SDK 触觉状态码 |
+
+例如，下面是只保留一个非触觉关节的结构示意，数值仅作示例；实际消息包含六个关节：
+
+```yaml
+joint_names: [right_thumb_metacarpal_joint]
+interface_values:
+  - interface_names: [position, velocity, current, motor_state]
+    values: [0.52, 0.10, 120.0, 1.0]
+```
+
+触觉关节的 `interface_names` 和 `values` 还会包含上述五个触觉接口及对应值。
+消费端应按关节名和接口名查找数值，不要假定关节顺序或接口顺序；
+两个话题的关节顺序也不应假定一致。触觉数值是否更新还取决于设备是否支持触觉及触觉读取配置。
 
 当前触觉数据会出现在以下关节上：
 
@@ -350,6 +417,14 @@ ros2 topic echo /revo2_right/revo2_joint_state/dynamic_joint_states
 - `pinky_proximal_joint`
 
 `thumb_metacarpal_joint` 当前不导出触觉接口。
+
+字段与发布逻辑可对照以下源码：
+
+- [`config/revo2.ros2_control.xacro`](config/revo2.ros2_control.xacro)：声明关节的状态接口和命令接口；命令接口不属于反馈数据。
+- [`src/brainco_hand_hardware.cpp`](src/brainco_hand_hardware.cpp)：`export_state_interfaces()` 导出状态接口，`read()` 将 SDK 电流写入 `hw_currents_` 并保留原始值。
+- [`config/revo2_controllers.yaml`](config/revo2_controllers.yaml)：`revo2_joint_state` 启用本地话题和动态关节状态发布。
+- [ROS 2 `JointState.msg`](https://github.com/ros2/common_interfaces/blob/humble/sensor_msgs/msg/JointState.msg)：定义标准关节状态消息，未包含 `current` 字段。
+- [Humble `joint_state_broadcaster.cpp`](https://github.com/ros-controls/ros2_controllers/blob/humble/joint_state_broadcaster/src/joint_state_broadcaster.cpp)：`update()` 为 `joint_states` 填充位置、速度和力矩字段，为 `dynamic_joint_states` 填充各状态接口的数值。
 
 ## 排障建议
 

@@ -123,6 +123,18 @@ When `auto_detect: true`:
 - the detected device `slave_id` is used at runtime
 - the configured `slave_id` is treated as a hint for left/right hand matching
 
+### Position-Velocity Control and Pure Velocity Control
+
+- `kPOSVelocityBased` is **position-velocity control**: it sends a target position and
+  desired velocity through the SDK `set_finger_positions_and_velocities()` API.
+- `kSpeedBased` is **pure velocity control**: it sends speed commands through the SDK
+  `set_finger_speeds()` API.
+- For configuration compatibility, `control_mode: velocity` still selects
+  `kPOSVelocityBased`, while `control_mode: speed` selects `kSpeedBased`. Runtime mode
+  selection also follows the command interfaces claimed by the controller: claiming
+  `position` alone or both `position` and `velocity` selects position-velocity control;
+  claiming only `velocity` selects pure velocity control.
+
 ### Scaling Parameters
 
 The hardware interface converts between ROS-side radians and device-side raw values through:

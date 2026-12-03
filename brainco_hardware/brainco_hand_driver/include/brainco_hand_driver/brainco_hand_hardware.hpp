@@ -28,7 +28,7 @@ namespace revo2_driver
 enum class ControlMode : uint8_t
 {
   kPOSDurationBased = 0,  // 按时长控制
-  kPOSVelocityBased = 1,  // 按速度控制
+  kPOSVelocityBased = 1,  // 位置速度控制（目标位置 + 期望速度）
   kSpeedBased = 2,        // 按速度控制（仅速度接口）
   kCurrentBased = 3,      // 按电流控制（仅电流接口）
   kPWMBased = 4,          // 按PWM控制（仅PWM接口）
