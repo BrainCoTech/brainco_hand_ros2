@@ -339,69 +339,40 @@ class ROS2EnvironmentChecker:
                     results['detected_hand_type'] = None
                     print("⚠ 未检测到 Revo2 手控制器")
 
-            # 检查硬件接口（带重试机制）
-            hardware_component_detected = False
+            results['hardware_component_type'] = None
             for attempt in range(max_retries):
-            result = subprocess.run(['ros2', 'control', 'list_hardware_interfaces'],
-                                  capture_output=True, text=True, timeout=5)
-            if result.returncode == 0:
-                results['hardware_interfaces'] = result.stdout.strip()
-                    
-                    # 只在第一次或最后一次尝试时打印完整信息
+                result = subprocess.run(['ros2', 'control', 'list_hardware_interfaces'],
+                                        capture_output=True, text=True, timeout=5)
+                if result.returncode == 0:
+                    interfaces = result.stdout.strip()
+                    results['hardware_interfaces'] = interfaces
                     if attempt == 0 or attempt == max_retries - 1:
-                print("✓ 硬件接口:")
-                print(results['hardware_interfaces'])
+                        print("✓ 硬件接口:")
+                        print(interfaces)
 
-                # 检查硬件组件类型
-                interfaces_output = results['hardware_interfaces']
-                    
-                    # 检查组件名称
-                if 'Revo2RightEthercatSystem' in interfaces_output:
-                    results['hardware_component_type'] = 'right'
-                    print("✓ 检测到右手硬件组件")
-                        hardware_component_detected = True
+                    if 'Revo2RightEthercatSystem' in interfaces:
+                        results['hardware_component_type'] = 'right'
+                        print("✓ 检测到右手硬件组件")
+                    elif 'Revo2LeftEthercatSystem' in interfaces:
+                        results['hardware_component_type'] = 'left'
+                        print("✓ 检测到左手硬件组件")
+                    elif 'command interfaces' in interfaces.lower() or 'state interfaces' in interfaces.lower():
+                        if 'right_thumb_proximal_joint' in interfaces:
+                            results['hardware_component_type'] = 'right'
+                            print("✓ 通过接口检测到右手硬件组件")
+                        elif 'left_thumb_proximal_joint' in interfaces:
+                            results['hardware_component_type'] = 'left'
+                            print("✓ 通过接口检测到左手硬件组件")
+                    if results['hardware_component_type'] is not None:
                         break
-                elif 'Revo2LeftEthercatSystem' in interfaces_output:
-                    results['hardware_component_type'] = 'left'
-                    print("✓ 检测到左手硬件组件")
-                        hardware_component_detected = True
-                        break
-                else:
-                        # 如果没找到组件名称，检查是否有可用的接口（作为备用检测）
-                        # 检查是否有 command interfaces 或 state interfaces
-                        if 'command interfaces' in interfaces_output.lower() or 'state interfaces' in interfaces_output.lower():
-                            # 检查是否有 Revo2 相关的关节接口
-                            if any(joint in interfaces_output for joint in [
-                                'right_thumb_proximal_joint', 'left_thumb_proximal_joint',
-                                'right_index_proximal_joint', 'left_index_proximal_joint'
-                            ]):
-                                # 根据关节名称推断手类型
-                                if 'right_' in interfaces_output and 'right_thumb_proximal_joint' in interfaces_output:
-                                    results['hardware_component_type'] = 'right'
-                                    print("✓ 通过接口检测到右手硬件组件")
-                                    hardware_component_detected = True
-                                    break
-                                elif 'left_' in interfaces_output and 'left_thumb_proximal_joint' in interfaces_output:
-                                    results['hardware_component_type'] = 'left'
-                                    print("✓ 通过接口检测到左手硬件组件")
-                                    hardware_component_detected = True
-                                    break
-                
-                # 如果还没检测到，等待后重试
-                if not hardware_component_detected and attempt < max_retries - 1:
+                if attempt < max_retries - 1:
                     time.sleep(retry_delay)
-            
-            # 如果所有重试都失败
-            if not hardware_component_detected:
-                    results['hardware_component_type'] = None
-                # 检查是否有接口可用（即使没有组件名称）
-                if 'hardware_interfaces' in results:
-                    interfaces_output = results['hardware_interfaces']
-                    # 如果接口列表不为空，说明硬件可能在工作，只是组件名称未显示
-                    if interfaces_output and len(interfaces_output.strip()) > 0:
-                        print("ℹ 硬件接口可用，但未检测到组件名称（可能正常，硬件功能正常）")
-                    else:
-                        print("⚠ 未检测到 Revo2 硬件组件和接口")
+
+            if results['hardware_component_type'] is None and 'hardware_interfaces' in results:
+                if results['hardware_interfaces']:
+                    print("ℹ 硬件接口可用，但未检测到组件名称（可能正常，硬件功能正常）")
+                else:
+                    print("⚠ 未检测到 Revo2 硬件组件和接口")
 
         except Exception as e:
             print(f"✗ 检查控制器失败: {e}")
