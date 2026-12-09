@@ -259,6 +259,13 @@ ament_export_dependencies(
 # 测试配置
 # -----------------------------------------------------------------------------
 if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_position_lifecycle test/test_position_lifecycle.cpp src/brainco_hand_hardware.cpp)
+  target_include_directories(test_position_lifecycle PRIVATE include)
+  target_compile_features(test_position_lifecycle PRIVATE cxx_std_17)
+  target_compile_definitions(test_position_lifecycle PRIVATE ENABLE_CANFD=$<BOOL:${ENABLE_CANFD}>)
+  ament_target_dependencies(test_position_lifecycle pluginlib rclcpp rclcpp_lifecycle hardware_interface)
+
   find_package(ament_lint_auto REQUIRED)
   # Keep the generated upstream SDK header unchanged; lint project code normally.
   list(APPEND ament_cmake_cpplint_ADDITIONAL_EXCLUDE
