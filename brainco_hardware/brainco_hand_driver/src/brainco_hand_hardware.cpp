@@ -308,29 +308,21 @@ auto BraincoHandHardware::init_parameters(const hardware_interface::HardwareInfo
       protocol_lower.begin(), protocol_lower.end(), protocol_lower.begin(),
       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
 
+    if (protocol_lower == "canfd" || protocol_lower == "can" || protocol_lower == "can-fd")
+    {
 #if ENABLE_CANFD
-    if (protocol_lower == "canfd" || protocol_lower == "can" || protocol_lower == "can-fd")
-    {
       config_.transport.protocol = Protocol::kCanfd;
-    }
-    else
-    {
-      config_.transport.protocol = Protocol::kModbus;
-    }
 #else
-    // CAN FD support is disabled at compile time
-    if (protocol_lower == "canfd" || protocol_lower == "can" || protocol_lower == "can-fd")
-    {
       BRAINCO_HAND_LOG_ERROR(
         "CAN FD protocol requested but CAN FD support is disabled at compile time. Please rebuild "
         "with ENABLE_CANFD=ON.");
-      config_.transport.protocol = Protocol::kModbus;
+      return hardware_interface::CallbackReturn::ERROR;
+#endif
     }
     else
     {
       config_.transport.protocol = Protocol::kModbus;
     }
-#endif
 
     constexpr uint8_t kMaxSlaveId{247};
     const auto slave_id_value = std::stoul(get_parameter("slave_id", "126"));
