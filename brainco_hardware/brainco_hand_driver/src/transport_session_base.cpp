@@ -94,7 +94,7 @@ std::optional<BraincoHandApi::MotorStatus> SessionBase::get_motor_status(uint8_t
 bool SessionBase::set_finger_positions_and_durations(
   uint8_t slave_id, const uint16_t * positions, const uint16_t * durations, std::size_t count)
 {
-  if (!handler_ || !positions || !durations || count == 0)
+  if (!handler_ || !positions || !durations || count != BraincoHandApi::kFingerCount)
   {
     return false;
   }

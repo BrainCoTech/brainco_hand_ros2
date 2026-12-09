@@ -61,6 +61,7 @@ private:
   auto close_connection() -> void;
   auto open_connection() -> bool;
   auto ensure_physical_unit_mode() -> bool;
+  auto read_motor_state() -> hardware_interface::return_type;
   auto validate_joints() const -> hardware_interface::CallbackReturn;
   static auto parse_log_level(const std::string & level_str) -> BraincoLogLevel;
   static auto parse_bool(const std::string & value, bool default_value) -> bool;

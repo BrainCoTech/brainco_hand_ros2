@@ -105,15 +105,22 @@ auto BraincoHandHardware::on_activate(const rclcpp_lifecycle::State & previous_s
   (void)previous_state;
   BRAINCO_HAND_LOG_INFO("on_activate invoked");
 
+  is_active_ = false;
   if (!api_.is_open())
   {
     BRAINCO_HAND_LOG_ERROR("Cannot activate without valid transport session");
     return hardware_interface::CallbackReturn::ERROR;
   }
 
-  if (config_.transport.ensure_physical_mode)
+  if (config_.transport.ensure_physical_mode && !ensure_physical_unit_mode())
   {
-    ensure_physical_unit_mode();
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+
+  if (read_motor_state() != hardware_interface::return_type::OK)
+  {
+    BRAINCO_HAND_LOG_ERROR("Cannot initialize position commands without current motor feedback");
+    return hardware_interface::CallbackReturn::ERROR;
   }
 
   for (std::size_t i = 0; i < hw_positions_.size(); ++i)
@@ -177,6 +184,11 @@ auto BraincoHandHardware::read(const rclcpp::Time & time, const rclcpp::Duration
   (void)time;
   (void)period;
 
+  return read_motor_state();
+}
+
+auto BraincoHandHardware::read_motor_state() -> hardware_interface::return_type
+{
   if (!api_.is_open())
   {
     BRAINCO_HAND_LOG_WARN("Skip read: API not connected");
@@ -258,6 +270,11 @@ auto BraincoHandHardware::write(const rclcpp::Time & time, const rclcpp::Duratio
   for (std::size_t i = 0; i < joint_count; ++i)
   {
     const double desired_device = hw_commands_[i] * config_.position_command_scale;
+    if (!std::isfinite(desired_device))
+    {
+      BRAINCO_HAND_LOG_ERROR("Non-finite position command for joint %zu", i);
+      return hardware_interface::return_type::ERROR;
+    }
     const double clamped =
       std::clamp(desired_device, config_.position_device_min, config_.position_device_max);
     goal_positions[i] = static_cast<uint16_t>(std::lround(clamped));
@@ -415,15 +432,24 @@ auto BraincoHandHardware::init_parameters(const hardware_interface::HardwareInfo
     config_.ctrl_param_duration_ms = DriverConfig::kDefaultDurationMs;
   }
 
-  if (config_.position_device_min < 0.0)
+  if (!std::isfinite(config_.position_command_scale) ||
+      !std::isfinite(config_.position_state_scale) ||
+      !std::isfinite(config_.velocity_state_scale) ||
+      !std::isfinite(config_.position_device_min) ||
+      !std::isfinite(config_.position_device_max) ||
+      std::max(config_.position_device_min, config_.position_device_max) >
+        std::numeric_limits<uint16_t>::max())
   {
-    config_.position_device_min = 0.0;
+    BRAINCO_HAND_LOG_ERROR("Invalid joint scales or device position limits");
+    return hardware_interface::CallbackReturn::ERROR;
   }
 
   if (config_.position_device_min > config_.position_device_max)
   {
     std::swap(config_.position_device_min, config_.position_device_max);
   }
+  config_.position_device_min = std::max(0.0, config_.position_device_min);
+  config_.position_device_max = std::max(0.0, config_.position_device_max);
 
   if (config_.position_command_scale == 0.0)
   {
@@ -483,9 +509,9 @@ auto BraincoHandHardware::init_parameters(const hardware_interface::HardwareInfo
 
 auto BraincoHandHardware::validate_joints() const -> hardware_interface::CallbackReturn
 {
-  if (info_.joints.empty())
+  if (info_.joints.size() != kFingerCount)
   {
-    BRAINCO_HAND_LOG_ERROR("No joints configured for brainco_hand_driver");
+    BRAINCO_HAND_LOG_ERROR("The SDK requires exactly %zu joints, got %zu", kFingerCount, info_.joints.size());
     return hardware_interface::CallbackReturn::ERROR;
   }
 
