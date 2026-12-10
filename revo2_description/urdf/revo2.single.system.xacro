@@ -20,7 +20,7 @@
   <xacro:arg name="if_sim" default="false" />
 
   <xacro:include filename="$(find revo2_description)/urdf/revo2_hand.xacro" />
-  <xacro:include filename="$(find revo2_driver)/config/revo2.ros2_control.xacro" />
+  <xacro:include filename="$(find brainco_hand_driver)/config/revo2.ros2_control.xacro" />
 
   <link name="world" />
 

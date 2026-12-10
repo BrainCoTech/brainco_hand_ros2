@@ -47,7 +47,7 @@
           <plugin>mock_components/GenericSystem</plugin>
         </xacro:if>
         <xacro:unless value="${if_sim}">
-          <plugin>revo2_driver/BraincoHandHardware</plugin>
+          <plugin>brainco_hand_driver/BraincoHandHardware</plugin>
           <param name="protocol">${hardware_config['protocol']}</param>
           <param name="slave_id">${hardware_config['slave_id']}</param>
           <param name="log_level">${hardware_config['log_level']}</param>

@@ -23,7 +23,7 @@
 | `bootstrap_revo2.sh` | 扫口 + 写 udev 规则 | 否 |
 | `check_revo2_setup.sh` | 检查软链接与左右映射 | 否 |
 | 编辑 `protocol_modbus_*.yaml` | 指定驱动打开的串口与 `slave_id` | 否 |
-| `colcon build --packages-select revo2_driver` | 将 YAML 安装到 `install/` | 否 |
+| `colcon build --packages-select brainco_hand_driver` | 将 YAML 安装到 `install/` | 否 |
 | `dual_revo2_system.launch.py` | 启动左右手 `ros2_control` | 是 |
 
 > **重要：** 双手 launch 时请在两个 YAML 中设置 `auto_detect: false`。若为 `true`，左右两个节点会同时扫描全部串口，容易互相抢端口导致连接失败。
@@ -137,7 +137,7 @@ Hardware activated successfully
 
 ## 3. 配置文件（完整内容）
 
-路径均相对于 `revo2_driver/` 包根目录。
+路径均相对于 `brainco_hand_driver/` 包根目录。
 
 ### 3.1 `config/protocol_modbus_left.yaml`
 
@@ -295,15 +295,15 @@ launch 使用（`HAND_PREFIX`、`UPDATE_RATE` 由 launch 按左右手替换）�
 ## 4. 首次部署
 
 ```bash
-cd src/brainco_drivers/revo2_driver/setup
+cd src/brainco_drivers/brainco_hand_driver/setup
 bash bootstrap_revo2.sh            # SDK-free，pyserial 探测（依赖 python3-serial）
 bash check_revo2_setup.sh
 
 # 驱动本身仍需 Stark SDK：
-cd <Revoarm_ws>/src/brainco_drivers/revo2_driver
+cd <Revoarm_ws>/src/brainco_drivers/brainco_hand_driver
 bash scripts/download_sdk.sh
 cd <Revoarm_ws>
-colcon build --packages-select revo2_driver
+colcon build --packages-select brainco_hand_driver
 source install/setup.bash
 ```
 
@@ -321,7 +321,7 @@ ls -l /dev/revo2_hand_*
 ```bash
 cd <Revoarm_ws>
 source install/setup.bash
-ros2 launch revo2_driver dual_revo2_system.launch.py
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py
 ```
 
 | launch 参数 | 默认值 | 说明 |
@@ -353,7 +353,7 @@ ros2 launch revo2_driver dual_revo2_system.launch.py
 - [ ] `bash bootstrap_revo2.sh` 成功
 - [ ] `ls -l /dev/revo2_hand_*`：两个别名指向**不同** tty
 - [ ] YAML 中 `port` 为别名路径，`auto_detect: false`
-- [ ] 改 YAML 后已 `colcon build --packages-select revo2_driver` 并 `source install/setup.bash`
+- [ ] 改 YAML 后已 `colcon build --packages-select brainco_hand_driver` 并 `source install/setup.bash`
 
 ---
 
@@ -373,7 +373,7 @@ ros2 launch revo2_driver dual_revo2_system.launch.py
 
 | 项目 | 手臂 CAN | Revo2 手 Modbus |
 |------|----------|-----------------|
-| 配置目录 | `Revoarm_can/setup/` | `revo2_driver/setup/` |
+| 配置目录 | `Revoarm_can/setup/` | `brainco_hand_driver/setup/` |
 | 稳定名 | `left_can` / `right_can` | `revo2_hand_left` / `revo2_hand_right` |
 | 启动 | `revoarm.bimanual.system.launch.py` | `dual_revo2_system.launch.py` |
 

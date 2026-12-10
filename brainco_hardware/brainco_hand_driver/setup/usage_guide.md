@@ -7,15 +7,15 @@
 ## 快速开始
 
 ```bash
-cd src/brainco_drivers/revo2_driver/setup
+cd src/brainco_drivers/brainco_hand_driver/setup
 
 bash bootstrap_revo2.sh    # 默认 auto（SDK-free，pyserial 探测）
 bash check_revo2_setup.sh
 
-# 启动双手（Revoarm_ws，需先 bash ../scripts/download_sdk.sh + colcon build revo2_driver）
+# 启动双手（Revoarm_ws，需先 bash ../scripts/download_sdk.sh + colcon build brainco_hand_driver）
 cd <Revoarm_ws>
 source install/setup.bash
-ros2 launch revo2_driver dual_revo2_system.launch.py
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py
 ```
 
 ---

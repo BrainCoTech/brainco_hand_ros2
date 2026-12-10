@@ -52,7 +52,7 @@ This project contains the following main packages:
 brainco_hand_ros2/
 ├── revo2_description/                    # Revo2 dexterous hand URDF description package
 ├── brainco_hardware/                     # Hardware driver packages
-│   ├── brainco_hand_driver/            # Revo2 dexterous hand hardware driver (ROS package: revo2_driver)
+│   ├── brainco_hand_driver/            # Revo2 dexterous hand hardware driver (ROS package: brainco_hand_driver)
 │   └── stark_ethercat/brainco_hand_ethercat_driver/                  # EtherCAT driver
 ├── brainco_gazebo/                      # Gazebo simulation package
 ├── brainco_moveit_config/               # MoveIt configuration package
@@ -227,7 +227,7 @@ colcon build --symlink-install --cmake-args -DENABLE_CANFD=ON --packages-ignore 
 colcon build --symlink-install
 
 # Build the driver and its model dependency (default Modbus)
-colcon build --packages-up-to revo2_driver --symlink-install
+colcon build --packages-up-to brainco_hand_driver --symlink-install
 ```
 
 **Notes:**
@@ -247,14 +247,14 @@ source install/setup.bash
 
 ### Scenario 1: Hardware Control (Real Dexterous Hand)
 
-If you have real Revo2 dexterous hand hardware, you can use `revo2_driver` for control:
+If you have real Revo2 dexterous hand hardware, you can use `brainco_hand_driver` for control:
 
 ```bash
 # Launch right hand system (Modbus mode)
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=right
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=right
 
 # Launch dual-hand system (Modbus mode)
-ros2 launch revo2_driver dual_revo2_system.launch.py
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py
 
 # Launch right hand system (with MoveIt)
 ros2 launch brainco_moveit_config revo2_real_moveit.launch.py hand_type:=right

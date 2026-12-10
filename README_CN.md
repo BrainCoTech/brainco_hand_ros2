@@ -52,7 +52,7 @@ BrainCo Hand ROS2 是一个完整的 ROS 2 软件包集合，为 BrainCo Revo2 �
 brainco_hand_ros2/
 ├── revo2_description/                    # Revo2 灵巧手 URDF 描述包
 ├── brainco_hardware/                     # 硬件驱动包
-│   ├── brainco_hand_driver/            # Revo2 灵巧手硬件驱动（ROS 包 `revo2_driver`）
+│   ├── brainco_hand_driver/            # Revo2 灵巧手硬件驱动（ROS 包 `brainco_hand_driver`）
 │   └── stark_ethercat/brainco_hand_ethercat_driver/                  # EtherCAT 驱动
 ├── brainco_gazebo/                      # Gazebo 仿真包
 ├── brainco_moveit_config/               # MoveIt 配置包
@@ -227,7 +227,7 @@ colcon build --symlink-install --cmake-args -DENABLE_CANFD=ON --packages-ignore 
 colcon build --symlink-install
 
 # 只编译驱动及其模型依赖（默认 Modbus）
-colcon build --packages-up-to revo2_driver --symlink-install
+colcon build --packages-up-to brainco_hand_driver --symlink-install
 ```
 
 **注意事项**：
@@ -247,14 +247,14 @@ source install/setup.bash
 
 ### 场景 1：硬件控制（真实灵巧手）
 
-如果您有真实的 Revo2 灵巧手硬件，可以使用 `revo2_driver` 进行控制：
+如果您有真实的 Revo2 灵巧手硬件，可以使用 `brainco_hand_driver` 进行控制：
 
 ```bash
 # 启动右手系统（Modbus 模式） 
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=right
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=right
 
 # 启动双手系统（Modbus 模式） 
-ros2 launch revo2_driver dual_revo2_system.launch.py
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py
 
 # 启动右手系统（带 MoveIt）
 ros2 launch brainco_moveit_config revo2_real_moveit.launch.py hand_type:=right

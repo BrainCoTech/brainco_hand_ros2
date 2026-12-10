@@ -80,7 +80,7 @@ def generate_moveit_nodes(context, *args, **kwargs):  # noqa: D401
                 else "protocol_modbus_right.yaml"
             )
         protocol_config_path = str(
-            Path(get_package_share_directory("revo2_driver")) / "config" / filename
+            Path(get_package_share_directory("brainco_hand_driver")) / "config" / filename
         )
 
     if hand_type_value == "left":
@@ -200,7 +200,7 @@ def generate_launch_description():  # noqa: D401
     protocol_config_override = LaunchConfiguration("protocol_config_file")
 
     protocol_config_default = PathJoinSubstitution([
-        FindPackageShare("revo2_driver"),
+        FindPackageShare("brainco_hand_driver"),
         "config",
         PythonExpression([
             "'protocol_canfd_left.yaml' if ('",

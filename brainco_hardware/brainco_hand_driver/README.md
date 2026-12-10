@@ -4,7 +4,7 @@
 
 ## Overview
 
-`revo2_driver` is a ROS 2 `ros2_control` hardware interface package for BrainCo Revo2 dexterous hands.
+`brainco_hand_driver` is a ROS 2 `ros2_control` hardware interface package for BrainCo Revo2 dexterous hands.
 It supports:
 
 - single-hand and dual-hand launches
@@ -62,10 +62,10 @@ source /opt/ros/humble/setup.bash
 bash src/brainco_hand_ros2/brainco_hardware/brainco_hand_driver/scripts/download_sdk.sh
 
 # Modbus only
-colcon build --packages-up-to revo2_driver --symlink-install
+colcon build --packages-up-to brainco_hand_driver --symlink-install
 
 # Enable CAN FD support
-colcon build --packages-up-to revo2_driver --symlink-install --cmake-args -DENABLE_CANFD=ON
+colcon build --packages-up-to brainco_hand_driver --symlink-install --cmake-args -DENABLE_CANFD=ON
 
 source install/setup.bash
 ```
@@ -80,8 +80,8 @@ bash src/brainco_hand_ros2/brainco_hardware/brainco_hand_driver/scripts/download
 
 The script validates the platform, library architecture, header and SDK license before
 installing the release. Keep the SDK header and shared library from the same release,
-then rebuild `revo2_driver` and source the updated workspace. The SDK license is
-included in `vendor/LICENSE` and installed under `share/revo2_driver/licenses/`.
+then rebuild `brainco_hand_driver` and source the updated workspace. The SDK license is
+included in `vendor/LICENSE` and installed under `share/brainco_hand_driver/licenses/`.
 
 ### CAN FD Build Note
 
@@ -186,25 +186,25 @@ For dual-hand CAN FD setups, do not point both hands at the same physical CAN de
 Right hand, Modbus:
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=right
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=right
 ```
 
 Left hand, Modbus:
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=left
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=left
 ```
 
 Right hand, CAN FD:
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=right protocol:=canfd
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=right protocol:=canfd
 ```
 
 Left hand, CAN FD:
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=left protocol:=canfd
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=left protocol:=canfd
 ```
 
 ### Dual Hand
@@ -212,13 +212,13 @@ ros2 launch revo2_driver revo2_system.launch.py hand_side:=left protocol:=canfd
 Both hands with default Modbus configs:
 
 ```bash
-ros2 launch revo2_driver dual_revo2_system.launch.py
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py
 ```
 
 Left Modbus + right CAN FD:
 
 ```bash
-ros2 launch revo2_driver dual_revo2_system.launch.py \
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py \
   left_protocol:=modbus \
   right_protocol:=canfd
 ```
@@ -226,19 +226,19 @@ ros2 launch revo2_driver dual_revo2_system.launch.py \
 Override protocol config files:
 
 ```bash
-ros2 launch revo2_driver dual_revo2_system.launch.py \
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py \
   left_protocol_config_file:=protocol_modbus_left.yaml \
   right_protocol_config_file:=protocol_modbus_right.yaml
 ```
 
-Relative protocol config names are resolved from `revo2_driver/config/`.
+Relative protocol config names are resolved from `brainco_hand_driver/config/`.
 
 ### Simulation
 
 Use mock hardware instead of real hardware:
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=right if_sim:=true
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=right if_sim:=true
 ```
 
 ## Launch Arguments
@@ -424,7 +424,7 @@ the existing stale-position behavior when switching back to position control.
 
 Set `sdk_file_logging:=true/false` at launch (empty uses the protocol YAML).
 The driver exposes `touch/enable` and `touch/calibrate` in its ROS namespace,
-using `revo2_driver/srv/TouchSensorCommand`. Success means transport success,
+using `brainco_hand_driver/srv/TouchSensorCommand`. Success means transport success,
 not sensor readiness or completed calibration. The request selects sensors with
 `sensor_mask` (all five fingers: 31). Calibrate only with unloaded fingertips.
 

@@ -25,6 +25,9 @@
 namespace revo2_driver
 {
 
+// Service types follow the ROS package name; keep the existing implementation namespace.
+namespace srv = ::brainco_hand_driver::srv;
+
 enum class ControlMode : uint8_t
 {
   kPOSDurationBased = 0,  // 按时长控制

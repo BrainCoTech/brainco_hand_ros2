@@ -72,7 +72,7 @@ def generate_launch_description():
 
     single_launch = PythonLaunchDescriptionSource(
         PathJoinSubstitution([
-            FindPackageShare("revo2_driver"),
+            FindPackageShare("brainco_hand_driver"),
             "launch",
             "revo2_system.launch.py",
         ])

@@ -4,7 +4,7 @@
 
 ## 概述
 
-`revo2_driver` 是面向 BrainCo Revo2 灵巧手的 ROS 2 `ros2_control` 硬件接口包，当前支持：
+`brainco_hand_driver` 是面向 BrainCo Revo2 灵巧手的 ROS 2 `ros2_control` 硬件接口包，当前支持：
 
 - 单手和双手启动
 - Modbus 串口通信
@@ -66,10 +66,10 @@ source /opt/ros/humble/setup.bash
 bash src/brainco_hand_ros2/brainco_hardware/brainco_hand_driver/scripts/download_sdk.sh
 
 # 仅启用 Modbus
-colcon build --packages-up-to revo2_driver --symlink-install
+colcon build --packages-up-to brainco_hand_driver --symlink-install
 
 # 启用 CAN FD
-colcon build --packages-up-to revo2_driver --symlink-install --cmake-args -DENABLE_CANFD=ON
+colcon build --packages-up-to brainco_hand_driver --symlink-install --cmake-args -DENABLE_CANFD=ON
 
 source install/setup.bash
 ```
@@ -84,8 +84,8 @@ bash src/brainco_hand_ros2/brainco_hardware/brainco_hand_driver/scripts/download
 ```
 
 脚本会检查平台、动态库架构、头文件和 SDK 许可证后再安装。头文件和动态库必须
-来自同一发布版本；更新后需要重新编译 `revo2_driver`，并重新 source 工作空间。
-SDK 许可证位于 `vendor/LICENSE`，安装后位于 `share/revo2_driver/licenses/`。
+来自同一发布版本；更新后需要重新编译 `brainco_hand_driver`，并重新 source 工作空间。
+SDK 许可证位于 `vendor/LICENSE`，安装后位于 `share/brainco_hand_driver/licenses/`。
 
 ### CAN FD 编译说明
 
@@ -190,25 +190,25 @@ scale 会自动用倒数推导。按角度值做第一次标定时，可以先�
 右手 Modbus：
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=right
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=right
 ```
 
 左手 Modbus：
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=left
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=left
 ```
 
 右手 CAN FD：
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=right protocol:=canfd
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=right protocol:=canfd
 ```
 
 左手 CAN FD：
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=left protocol:=canfd
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=left protocol:=canfd
 ```
 
 ### 双手启动
@@ -216,13 +216,13 @@ ros2 launch revo2_driver revo2_system.launch.py hand_side:=left protocol:=canfd
 使用默认 Modbus 配置同时启动左右手：
 
 ```bash
-ros2 launch revo2_driver dual_revo2_system.launch.py
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py
 ```
 
 左手 Modbus，右手 CAN FD：
 
 ```bash
-ros2 launch revo2_driver dual_revo2_system.launch.py \
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py \
   left_protocol:=modbus \
   right_protocol:=canfd
 ```
@@ -230,19 +230,19 @@ ros2 launch revo2_driver dual_revo2_system.launch.py \
 自定义协议配置文件：
 
 ```bash
-ros2 launch revo2_driver dual_revo2_system.launch.py \
+ros2 launch brainco_hand_driver dual_revo2_system.launch.py \
   left_protocol_config_file:=protocol_modbus_left.yaml \
   right_protocol_config_file:=protocol_modbus_right.yaml
 ```
 
-相对协议配置文件名会从 `revo2_driver/config/` 目录解析。
+相对协议配置文件名会从 `brainco_hand_driver/config/` 目录解析。
 
 ### 仿真模式
 
 使用 mock hardware 启动：
 
 ```bash
-ros2 launch revo2_driver revo2_system.launch.py hand_side:=right if_sim:=true
+ros2 launch brainco_hand_driver revo2_system.launch.py hand_side:=right if_sim:=true
 ```
 
 ## Launch 参数
@@ -422,7 +422,7 @@ I 项加在原关节 PD 缩放之后、前馈和四指伸展方向缩放之前�
 ## SDK v2.0.9 新能力
 
 支持启动参数 `sdk_file_logging:=true/false`（留空使用协议 YAML），以及同一命名空间下的
-`touch/enable`、`touch/calibrate` 服务，类型均为 `revo2_driver/srv/TouchSensorCommand`。
+`touch/enable`、`touch/calibrate` 服务，类型均为 `brainco_hand_driver/srv/TouchSensorCommand`。
 请求通过 `sensor_mask` 选择传感器（五指全部为 31）；校准时指尖应无接触、无负载。
 服务成功仅表示通信操作成功，不代表物理校准完成或数据精度已验证。
 

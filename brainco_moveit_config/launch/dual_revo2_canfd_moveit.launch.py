@@ -53,7 +53,7 @@ def _write_yaml(path, config):
 
 
 def _launch_setup(context):
-    driver_share = Path(get_package_share_directory("revo2_driver"))
+    driver_share = Path(get_package_share_directory("brainco_hand_driver"))
     moveit_share = Path(get_package_share_directory("brainco_moveit_config"))
     if_sim = _value(context, "if_sim") == "true"
     rate = int(_value(context, "update_rate"))
@@ -217,7 +217,7 @@ def generate_launch_description():
         arguments.extend([
             DeclareLaunchArgument(
                 f"{side}_protocol_config_file", default_value="",
-                description="CAN FD YAML path; relative paths use revo2_driver/config."),
+                description="CAN FD YAML path; relative paths use brainco_hand_driver/config."),
             DeclareLaunchArgument(
                 f"{side}_can_card_index", default_value="",
                 description="Override adapter index; empty uses protocol YAML."),

@@ -2,7 +2,7 @@
 Changelog for package revo2_driver
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
+2.0.0 (2026-11-18)
 -----------
 
 * Add per-joint integral velocity control with configurable gain and contribution

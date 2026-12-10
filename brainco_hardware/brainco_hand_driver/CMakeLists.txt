@@ -4,7 +4,7 @@
 # BrainCo 机械手驱动程序构建配置
 
 cmake_minimum_required(VERSION 3.16)
-project(revo2_driver)
+project(brainco_hand_driver)
 
 # -----------------------------------------------------------------------------
 # 编译选项
@@ -98,14 +98,6 @@ rosidl_generate_interfaces(${PROJECT_NAME}_interfaces
   LIBRARY_NAME ${PROJECT_NAME}
 )
 
-# Keep driver includes under brainco_hand_driver while rosidl uses the ROS package name.
-set(touch_sensor_command_header
-  "${CMAKE_CURRENT_BINARY_DIR}/include/brainco_hand_driver/srv/touch_sensor_command.hpp")
-file(GENERATE
-  OUTPUT "${touch_sensor_command_header}"
-  CONTENT "#pragma once\n\n#include \"${PROJECT_NAME}/srv/touch_sensor_command.hpp\"\n"
-)
-
 # -----------------------------------------------------------------------------
 # 创建 BrainCo 机械手驱动库
 # -----------------------------------------------------------------------------
@@ -146,7 +138,6 @@ target_compile_features(${PROJECT_NAME} PUBLIC c_std_99 cxx_std_17)
 # -----------------------------------------------------------------------------
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
   $<INSTALL_INTERFACE:include>
 )
 
@@ -204,7 +195,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 # 插件系统配置
 # 导出硬件接口插件描述文件，使 ROS2 能发现并加载此硬件接口插件
 # -----------------------------------------------------------------------------
-pluginlib_export_plugin_description_file(hardware_interface revo2_driver_plugins.xml)
+pluginlib_export_plugin_description_file(hardware_interface brainco_hand_driver_plugins.xml)
 pluginlib_export_plugin_description_file(controller_interface revo2_pid_controller.xml)
 
 # -----------------------------------------------------------------------------
@@ -214,10 +205,6 @@ pluginlib_export_plugin_description_file(controller_interface revo2_pid_controll
 install(
   DIRECTORY include/
   DESTINATION include
-)
-install(
-  FILES "${touch_sensor_command_header}"
-  DESTINATION include/brainco_hand_driver/srv
 )
 
 # 安装随包分发的第三方共享库（Stark SDK + ZLG CANFD（如果启用））
@@ -254,7 +241,7 @@ install(
 
 # 安装插件配置文件
 install(FILES
-  revo2_driver_plugins.xml
+  brainco_hand_driver_plugins.xml
   revo2_pid_controller.xml
   DESTINATION share/${PROJECT_NAME}
 )
@@ -305,11 +292,19 @@ ament_export_dependencies(
 # -----------------------------------------------------------------------------
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
-  ament_add_gtest(test_position_lifecycle test/test_position_lifecycle.cpp src/brainco_hand_hardware.cpp)
-  target_include_directories(test_position_lifecycle PRIVATE include)
+  ament_add_gtest(test_position_lifecycle
+    test/test_position_lifecycle.cpp
+    src/brainco_hand_hardware.cpp
+    src/sdk_services.cpp
+  )
+  target_include_directories(test_position_lifecycle PRIVATE include ${BRAINCO_STARK_SDK_INCLUDE_DIR})
+  target_link_libraries(test_position_lifecycle "${_revo2_typesupport}")
   target_compile_features(test_position_lifecycle PRIVATE cxx_std_17)
   target_compile_definitions(test_position_lifecycle PRIVATE ENABLE_CANFD=$<BOOL:${ENABLE_CANFD}>)
   ament_target_dependencies(test_position_lifecycle pluginlib rclcpp rclcpp_lifecycle hardware_interface)
+  set_tests_properties(test_position_lifecycle PROPERTIES
+    ENVIRONMENT "ROS_LOCALHOST_ONLY=1;ROS_LOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/test_ros_logs"
+  )
 
   ament_add_gtest(test_revo2_pid_controller
     test/test_revo2_pid_controller.cpp

@@ -25,6 +25,21 @@ namespace
 using Result = controller_interface::return_type;
 using CallbackResult = controller_interface::CallbackReturn;
 
+// Support both ros2_control initialization signatures.
+template<typename Controller>
+auto init_controller(Controller & controller, const rclcpp::NodeOptions & options, int)
+  -> decltype(controller.init("integral_controller_test", "", 100, "", options))
+{
+  return controller.init("integral_controller_test", "", 100, "", options);
+}
+
+template<typename Controller>
+auto init_controller(Controller & controller, const rclcpp::NodeOptions & options, long)
+  -> decltype(controller.init("integral_controller_test", "", options))
+{
+  return controller.init("integral_controller_test", "", options);
+}
+
 class IntegralControllerTest : public ::testing::Test
 {
 protected:
@@ -48,7 +63,7 @@ protected:
     options.enable_rosout(false);
     options.start_parameter_services(false);
     options.start_parameter_event_publisher(false);
-    ASSERT_EQ(controller_->init("integral_controller_test", "", options), Result::OK);
+    ASSERT_EQ(init_controller(*controller_, options, 0), Result::OK);
 
     const std::vector<std::string> joints{
       "right_thumb_proximal_joint", "right_thumb_metacarpal_joint",
@@ -119,6 +134,8 @@ protected:
     controller_->get_node()->set_parameters(parameters);
     ASSERT_EQ(controller_->on_configure(rclcpp_lifecycle::State{}), CallbackResult::SUCCESS);
     ASSERT_EQ(controller_->on_activate(rclcpp_lifecycle::State{}), CallbackResult::SUCCESS);
+    // Collect the subscription created during configuration before publishing.
+    executor_->spin_some();
   }
 
   void Target(double index = 0.6, double middle = 0.5, double thumb = 0.5)
@@ -126,7 +143,7 @@ protected:
     sensor_msgs::msg::JointState msg;
     msg.position = {thumb, 0.5, index, middle, 0.5, 0.5};
     publisher_->publish(msg);
-    executor_->spin_some();
+    executor_->spin_all(std::chrono::milliseconds(20));
   }
 
   Result Step(double dt = 0.1)

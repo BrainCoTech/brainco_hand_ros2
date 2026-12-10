@@ -119,7 +119,7 @@ finish_bootstrap() {
   echo "[DONE] protocol_modbus_left/right.yaml use:"
   echo "  port: /dev/revo2_hand_left  (slave_id 126)"
   echo "  port: /dev/revo2_hand_right (slave_id 127)"
-  echo "Launch: ros2 launch revo2_driver dual_revo2_system.launch.py"
+  echo "Launch: ros2 launch brainco_hand_driver dual_revo2_system.launch.py"
 }
 
 main() {

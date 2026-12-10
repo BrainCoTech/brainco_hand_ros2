@@ -1,5 +1,5 @@
-<library path="revo2_driver">
-  <class name="revo2_driver/Revo2PidController"
+<library path="brainco_hand_driver">
+  <class name="brainco_hand_driver/Revo2PidController"
          type="revo2_driver::Revo2PidController"
          base_class_type="controller_interface::ControllerInterface">
     <description>Revo2 target JointState to velocity command PID controller for ros2_control</description>

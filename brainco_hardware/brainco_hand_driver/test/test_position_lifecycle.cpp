@@ -7,19 +7,20 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include "brainco_hand_driver/brainco_hand_hardware.hpp"
 
-namespace brainco_hand_driver
+namespace revo2_driver
 {
 namespace
 {
 struct TestTransport
 {
   bool opened{false};
-  bool physical_mode{true};
+  bool unit_mode_ready{true};
   bool feedback_ready{true};
   std::array<uint16_t, BraincoHandApi::kFingerCount> feedback{{12, 34, 56, 78, 90, 23}};
   std::array<uint16_t, BraincoHandApi::kFingerCount> last_command{};
@@ -43,7 +44,30 @@ std::optional<BraincoHandApi::ConnectionInfo> BraincoHandApi::resolved_connectio
   return std::nullopt;
 }
 bool BraincoHandApi::fetch_device_info(uint8_t, DeviceInfoData &) const { return true; }
-bool BraincoHandApi::ensure_physical_unit_mode(uint8_t) { return transport.physical_mode; }
+bool BraincoHandApi::ensure_finger_unit_mode(uint8_t, FingerUnitModeSetting)
+{
+  return transport.unit_mode_ready;
+}
+std::optional<BraincoHandApi::FingerPositionRange>
+BraincoHandApi::get_finger_position_range(uint8_t) const
+{
+  FingerPositionRange range{};
+  range.max_deg.fill(180.0 / std::acos(-1.0));  // One radian, for predictable mapping.
+  return range;
+}
+std::optional<BraincoHandApi::TouchStatus> BraincoHandApi::get_touch_status(uint8_t) const
+{
+  return std::nullopt;
+}
+int32_t BraincoHandApi::enable_touch_sensors(uint8_t, uint8_t) { return 0; }
+int32_t BraincoHandApi::calibrate_touch_sensors(uint8_t, uint8_t) { return 0; }
+bool BraincoHandApi::set_thumb_aux_lock_current(uint8_t, uint16_t) { return true; }
+bool BraincoHandApi::set_thumb_aux_max_current(uint8_t, uint16_t) { return true; }
+bool BraincoHandApi::set_thumb_aux_protected_current(uint8_t, uint16_t) { return true; }
+bool BraincoHandApi::set_thumb_aux_max_speed(uint8_t, uint16_t) { return true; }
+bool BraincoHandApi::set_finger_speeds(uint8_t, const int16_t *, size_t) { return true; }
+bool BraincoHandApi::set_finger_currents(uint8_t, const int16_t *, size_t) { return true; }
+bool BraincoHandApi::set_finger_pwms(uint8_t, const int16_t *, size_t) { return true; }
 std::optional<BraincoHandApi::MotorStatus> BraincoHandApi::get_motor_status(uint8_t) const
 {
   if (!transport.feedback_ready) {
@@ -65,6 +89,12 @@ bool BraincoHandApi::set_finger_positions_and_durations(
   return true;
 }
 
+bool BraincoHandApi::set_finger_positions_and_velocities(
+  uint8_t slave_id, const uint16_t * positions, const uint16_t * velocities, size_t count)
+{
+  return set_finger_positions_and_durations(slave_id, positions, velocities, count);
+}
+
 namespace
 {
 using hardware_interface::CallbackReturn;
@@ -73,6 +103,9 @@ using hardware_interface::return_type;
 class PositionLifecycle : public ::testing::Test
 {
 protected:
+  static void SetUpTestSuite() { rclcpp::init(0, nullptr); }
+  static void TearDownTestSuite() { rclcpp::shutdown(); }
+
   void SetUp() override
   {
     transport = TestTransport{};
@@ -97,6 +130,15 @@ protected:
     ASSERT_EQ(hand.on_configure(lifecycle_state), CallbackReturn::SUCCESS);
   }
 
+  void claim_position_controller()
+  {
+    std::vector<std::string> interfaces;
+    for (const auto & joint : info.joints) {
+      interfaces.push_back(joint.name + "/position");
+    }
+    ASSERT_EQ(hand.perform_command_mode_switch(interfaces, {}), return_type::OK);
+  }
+
   return_type write()
   {
     return hand.write(rclcpp::Time(0), rclcpp::Duration::from_seconds(0.01));
@@ -110,10 +152,10 @@ protected:
 TEST_F(PositionLifecycle, RechecksModeAndFeedbackAfterFailedActivation)
 {
   configure();
-  transport.physical_mode = false;
+  transport.unit_mode_ready = false;
   EXPECT_EQ(hand.on_activate(lifecycle_state), CallbackReturn::ERROR);
   write();
-  transport.physical_mode = true;
+  transport.unit_mode_ready = true;
   transport.feedback_ready = false;
   EXPECT_EQ(hand.on_activate(lifecycle_state), CallbackReturn::ERROR);
   write();
@@ -121,6 +163,9 @@ TEST_F(PositionLifecycle, RechecksModeAndFeedbackAfterFailedActivation)
 
   transport.feedback_ready = true;
   ASSERT_EQ(hand.on_activate(lifecycle_state), CallbackReturn::SUCCESS);
+  EXPECT_EQ(write(), return_type::OK);
+  EXPECT_EQ(transport.writes, 0u);  // Activation alone must not send commands.
+  claim_position_controller();
   EXPECT_EQ(write(), return_type::OK);
   EXPECT_EQ(transport.last_command, transport.feedback);
   EXPECT_EQ(hand.on_deactivate(lifecycle_state), CallbackReturn::SUCCESS);
@@ -132,17 +177,18 @@ TEST_F(PositionLifecycle, RechecksModeAndFeedbackAfterFailedActivation)
 
 TEST_F(PositionLifecycle, KeepsExplicitUnitOverrideAndRejectsNonFiniteCommands)
 {
-  info.hardware_parameters["ensure_physical_mode"] = "false";
+  info.hardware_parameters["finger_unit_mode"] = "keep_current";
   configure();
-  transport.physical_mode = false;
+  transport.unit_mode_ready = false;
   ASSERT_EQ(hand.on_activate(lifecycle_state), CallbackReturn::SUCCESS);
+  claim_position_controller();
   auto commands = hand.export_command_interfaces();
-  commands[2].set_value(std::numeric_limits<double>::quiet_NaN());
+  (void)commands[4].set_value(std::numeric_limits<double>::quiet_NaN());
   EXPECT_EQ(write(), return_type::ERROR);
   EXPECT_EQ(transport.writes, 0u);
-  commands[2].set_value(0.75);
+  (void)commands[4].set_value(0.75);
   EXPECT_EQ(write(), return_type::OK);
-  EXPECT_EQ(transport.last_command[2], 75u);
+  EXPECT_EQ(transport.last_command[2], 750u);
 }
 
 TEST_F(PositionLifecycle, RejectsWrongJointCount)
@@ -162,4 +208,4 @@ TEST_F(PositionLifecycle, RejectsInvalidScalesAndLimits)
   EXPECT_EQ(hand.on_init(info), CallbackReturn::ERROR);
 }
 }  // namespace
-}  // namespace brainco_hand_driver
+}  // namespace revo2_driver

@@ -103,7 +103,7 @@ def launch_setup(context: LaunchContext):
     use_namespace = context.perform_substitution(LaunchConfiguration("use_namespace")).lower() == "true"
     sdk_file_logging = context.perform_substitution(LaunchConfiguration("sdk_file_logging"))
 
-    driver_share = get_package_share_directory("revo2_driver")
+    driver_share = get_package_share_directory("brainco_hand_driver")
     driver_config_root = os.path.join(driver_share, "config")
 
     protocol_config_file = _resolve_config_path(

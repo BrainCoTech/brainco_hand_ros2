@@ -11,14 +11,14 @@
 ## 快速开始
 
 ```bash
-cd robots/revoarm_teleoperation/revoarm_hardware/Revoarm_ws/src/brainco_drivers/revo2_driver
+cd robots/revoarm_teleoperation/revoarm_hardware/Revoarm_ws/src/brainco_drivers/brainco_hand_driver
 
 cd setup
 bash bootstrap_revo2.sh               # 默认 auto（SDK-free，pyserial 探测，无需编译）
 bash check_revo2_setup.sh
 ```
 
-日常 launch 跑手仍需 `colcon build revo2_driver` + Stark SDK（`scripts/download_sdk.sh`）；**串口 bootstrap 与 colcon / SDK 无关**（探测由纯 Python `detect_revo2_ports.py` 直发 Modbus 完成）。
+日常 launch 跑手仍需 `colcon build brainco_hand_driver` + Stark SDK（`scripts/download_sdk.sh`）；**串口 bootstrap 与 colcon / SDK 无关**（探测由纯 Python `detect_revo2_ports.py` 直发 Modbus 完成）。
 
 ---
 

@@ -8,7 +8,7 @@
   <xacro:arg name="if_sim" default="false" />
 
   <xacro:property name="side" value="$(arg hand_side)" />
-  <xacro:include filename="$(find revo2_driver)/config/revo2.ros2_control.xacro" />
+  <xacro:include filename="$(find brainco_hand_driver)/config/revo2.ros2_control.xacro" />
 
   <xacro:if value="${side == 'left'}">
     <xacro:include filename="$(find revo2_description)/urdf/revo2_left_hand.urdf.xacro" />

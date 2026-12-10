@@ -32,10 +32,10 @@
         <xacro:dual_revo2_ros2_control name="FakeSystem" initial_positions_file="$(arg initial_positions_file)" />
     </xacro:unless>
     <xacro:if value="$(arg use_real_hardware)">
-        <xacro:include filename="$(find revo2_driver)/config/revo2.ros2_control.xacro" />
+        <xacro:include filename="$(find brainco_hand_driver)/config/revo2.ros2_control.xacro" />
         <xacro:property name="left_config" value="$(arg left_protocol_config_file)" />
         <xacro:property name="right_config" value="$(arg right_protocol_config_file)" />
-        <xacro:property name="driver_config" value="$(find revo2_driver)/config" />
+        <xacro:property name="driver_config" value="$(find brainco_hand_driver)/config" />
         <xacro:revo2_ros2_control name="revo2_left_hardware_interface" hand_side="left"
             initial_positions_file="$(arg initial_positions_file)"
             protocol_config_file="${left_config or driver_config + '/protocol_modbus_left.yaml'}" />

@@ -27,7 +27,7 @@
       type: forward_command_controller/ForwardCommandController
 
     revo2_pid_controller:
-      type: revo2_driver/Revo2PidController
+      type: brainco_hand_driver/Revo2PidController
 
     HAND_PREFIX_revo2_hand_controller:
       type: joint_trajectory_controller/JointTrajectoryController
