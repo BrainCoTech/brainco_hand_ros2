@@ -56,9 +56,10 @@ install(
 )
 
 if(BUILD_TESTING)
-  # find_package(ament_cmake_gtest REQUIRED)
+  find_package(ament_cmake_gmock REQUIRED)
   find_package(ament_lint_auto REQUIRED)
   find_package(yaml_cpp_vendor REQUIRED)
+  find_package(yaml-cpp REQUIRED)
   ament_lint_auto_find_test_dependencies()
 
   # Test PdoChannelManager
@@ -70,6 +71,12 @@ if(BUILD_TESTING)
   ament_target_dependencies(test_ec_pdo_channel_manager
     yaml_cpp_vendor
   )
+  # yaml_cpp_vendor locates yaml-cpp; link the library used by YAML::Load explicitly.
+  if(TARGET yaml-cpp::yaml-cpp)
+    target_link_libraries(test_ec_pdo_channel_manager yaml-cpp::yaml-cpp)
+  else()
+    target_link_libraries(test_ec_pdo_channel_manager yaml-cpp)
+  endif()
 endif()
 
 ## EXPORTS
